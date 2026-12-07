@@ -58,7 +58,8 @@ static void print_csv(
     const uint8_t *bytes = (const uint8_t *)message;
     size_t size = rid_message_size(message);
 
-    printf("%s,%hhd,%hhu,", mac_to_string(addr), rssi, counter);
+    //printf("%s,%hhd,%hhu,", mac_to_string(addr), rssi, counter);
+    printf("%lu,%s,%hhd,%hhu,", esp_log_timestamp(), mac_to_string(addr), rssi, counter);
     for (size_t i = 0; i < size; i++) {
         printf("%02X", bytes[i]);
     }
@@ -131,20 +132,21 @@ int ble_scan_start(void) {
     struct ble_gap_ext_disc_params uncoded = {0};
     struct ble_gap_ext_disc_params coded = {0};
 
-    /* 0x0060 * 0.625 ms = 60 ms, 0x0030 * 0.625 ms = 30 ms. */
-    uncoded.itvl = 0x0060;
+    /* 100 ms interval, 30 ms window i.e. 30% for BT4. */
+    uncoded.itvl = 0x00A0;
     uncoded.window = 0x0030;
     uncoded.passive = 1;
 
-    coded.itvl = 0x0060;
-    coded.window = 0x0030;
+    /* 100 ms interval, 70 ms window i.e. 70% for BT5 */
+    coded.itvl = 0x00A0;
+    coded.window = 0x0070;
     coded.passive = 1;
 
-    /* Start passive scan on both 1M and Coded PHY. Uses 60 ms interval and */
-    /* 30 ms window i.e. constantly scans, just alternating between PHYs. */
+    /* Start passive scan on both 1M and Coded PHY. */
     rc = ble_gap_ext_disc(
         //BLE_OWN_ADDR_PUBLIC, 0, 0, 1, BLE_HCI_SCAN_FILT_NO_WL, 0, &uncoded, &coded,
         BLE_OWN_ADDR_PUBLIC, 0, 0, 0, BLE_HCI_SCAN_FILT_NO_WL, 0, &uncoded, &coded,
+        //BLE_OWN_ADDR_PUBLIC, 127, 1, 2, BLE_HCI_SCAN_FILT_NO_WL, 0, &uncoded, &coded,
         scan_event, NULL
     );
     if (rc != 0) {

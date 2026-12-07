@@ -5,6 +5,10 @@
 #include <nvs_flash.h>
 
 #include "ble_util.h"
+#include "rid/message.h"
+#include "rid/transport.h"
+
+#define BT_MIN_DATA_LEN (RID_TRANSPORT_BT_MESSAGE_OFFSET + RID_MESSAGE_SIZE)
 
 static const char *TAG = "ble_util";
 
@@ -14,25 +18,25 @@ static int scan_event(struct ble_gap_event *event, void *arg) {
     switch (event->type) {
         /* Extended advertising event. */
         case BLE_GAP_EVENT_EXT_DISC: {
-            int rc;
+            uint8_t *data, length;
             const struct ble_gap_ext_disc_desc *disc = &event->ext_disc;
-            const struct ble_hs_adv_field *field;
 
             /* Make sure we have complete data. */
             if (disc->data_status != BLE_GAP_EXT_ADV_DATA_STATUS_COMPLETE) {
                 break;
             }
 
-            /* Must be service data with a 16-bit UUID. */
-            rc = ble_hs_adv_find_field(
-                BLE_HS_ADV_TYPE_SVC_DATA_UUID16, disc->data, disc->length_data, &field
+            /* Find service data with a 16-bit UUID. */
+            data = ble_resolve_adv_data(
+                disc->data, BLE_HS_ADV_TYPE_SVC_DATA_UUID16, disc->length_data, &length
             );
-            /* Must be atleast the type byte + the UUID. */
-            if (rc != 0 || field->length < 3) {
+
+            /* Must be atleast 29 bytes. */
+            if (data == NULL || length < BT_MIN_DATA_LEN) {
                 break;
             }
 
-            ESP_LOG_BUFFER_HEXDUMP(TAG, field->value, field->length - 1, ESP_LOG_INFO);
+            ESP_LOG_BUFFER_HEXDUMP(TAG, data, length, ESP_LOG_INFO);
             break;
         }
         /* Discovery complete, should not happen. */

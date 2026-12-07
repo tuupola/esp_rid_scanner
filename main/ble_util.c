@@ -1,0 +1,91 @@
+#include <esp_log.h>
+#include <host/ble_hs.h>
+#include <nimble/nimble_port.h>
+#include <nimble/nimble_port_freertos.h>
+#include <nvs_flash.h>
+
+#include "ble_util.h"
+
+static const char *TAG = "ble_util";
+
+static int scan_event(struct ble_gap_event *event, void *arg) {
+    (void)event;
+    (void)arg;
+    ESP_LOGI(TAG, "NimBLE scan event");
+    return 0;
+}
+
+int ble_scan_start(void) {
+    int rc;
+    struct ble_gap_ext_disc_params uncoded = {0};
+    struct ble_gap_ext_disc_params coded = {0};
+
+    /* 0x0060 * 0.625 ms = 60 ms, 0x0030 * 0.625 ms = 30 ms. */
+    uncoded.itvl = 0x0060;
+    uncoded.window = 0x0030;
+    uncoded.passive = 1;
+
+    coded.itvl = 0x0060;
+    coded.window = 0x0030;
+    coded.passive = 1;
+
+    /* Start passive scan on both 1M and Coded PHY. Uses 60 ms interval and */
+    /* 30 ms window i.e. constantly scans, just alternating between PHYs. */
+    rc = ble_gap_ext_disc(
+        BLE_OWN_ADDR_PUBLIC, 0, 0, 1, BLE_HCI_SCAN_FILT_NO_WL, 0, &uncoded, &coded,
+        scan_event, NULL
+    );
+    if (rc != 0) {
+        ESP_LOGE(TAG, "Bluetooth LE scan start failed: %d", rc);
+        return rc;
+    }
+
+    ESP_LOGI(TAG, "Bluetooth LE scan started.");
+    return 0;
+}
+
+static void on_reset(int reason) {
+    ESP_LOGE(TAG, "NimBLE reset: %d", reason);
+}
+
+static void on_sync(void) {
+    ESP_LOGI(TAG, "NimBLE sync");
+    (void)ble_scan_start();
+}
+
+static void host_task(void *param) {
+    (void)param;
+    nimble_port_run();
+    nimble_port_freertos_deinit();
+}
+
+int ble_util_init(void) {
+    esp_err_t err;
+
+    /* Boilerplate making sure NVS is usable. */
+    err = nvs_flash_init();
+    if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+        err = nvs_flash_erase();
+        if (err != ESP_OK) {
+            ESP_LOGE(TAG, "NVS erase failed: %s", esp_err_to_name(err));
+            return err;
+        }
+        err = nvs_flash_init();
+    }
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "NVS init failed: %s", esp_err_to_name(err));
+        return err;
+    }
+
+    err = nimble_port_init();
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "NimBLE init failed: %s", esp_err_to_name(err));
+        return err;
+    }
+
+    /* NimBLE global */
+    ble_hs_cfg.reset_cb = on_reset;
+    ble_hs_cfg.sync_cb = on_sync;
+    nimble_port_freertos_init(host_task);
+    return 0;
+}

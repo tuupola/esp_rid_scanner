@@ -1,4 +1,5 @@
 idf_component_register(
-  SRCS "main.c"
+  SRCS "main.c" "ble_util.c"
   INCLUDE_DIRS "."
+  PRIV_REQUIRES bt nvs_flash librid
 )

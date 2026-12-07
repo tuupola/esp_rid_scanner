@@ -42,6 +42,11 @@ static int scan_event(struct ble_gap_event *event, void *arg) {
                 break;
             }
 
+            /* Check for 0x0D. */
+            if (data[RID_TRANSPORT_BT_SERVICE_UUID_SIZE] != RID_TRANSPORT_BT_APP_CODE) {
+                break;
+            }
+
             ESP_LOG_BUFFER_HEXDUMP(TAG, data, length, ESP_LOG_INFO);
             break;
         }

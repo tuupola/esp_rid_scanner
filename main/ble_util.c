@@ -3,6 +3,7 @@
 #include <nimble/nimble_port.h>
 #include <nimble/nimble_port_freertos.h>
 #include <nvs_flash.h>
+#include <os/endian.h>
 
 #include "ble_util.h"
 #include "rid/message.h"
@@ -33,6 +34,11 @@ static int scan_event(struct ble_gap_event *event, void *arg) {
 
             /* Must be atleast 29 bytes. */
             if (data == NULL || length < BT_MIN_DATA_LEN) {
+                break;
+            }
+
+            /* Check for 0xFFFA. */
+            if (get_le16(data) != RID_TRANSPORT_BT_SERVICE_UUID) {
                 break;
             }
 

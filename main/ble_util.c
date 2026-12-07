@@ -110,7 +110,8 @@ int ble_scan_start(void) {
     /* Start passive scan on both 1M and Coded PHY. Uses 60 ms interval and */
     /* 30 ms window i.e. constantly scans, just alternating between PHYs. */
     rc = ble_gap_ext_disc(
-        BLE_OWN_ADDR_PUBLIC, 0, 0, 1, BLE_HCI_SCAN_FILT_NO_WL, 0, &uncoded, &coded,
+        //BLE_OWN_ADDR_PUBLIC, 0, 0, 1, BLE_HCI_SCAN_FILT_NO_WL, 0, &uncoded, &coded,
+        BLE_OWN_ADDR_PUBLIC, 0, 0, 0, BLE_HCI_SCAN_FILT_NO_WL, 0, &uncoded, &coded,
         scan_event, NULL
     );
     if (rc != 0) {

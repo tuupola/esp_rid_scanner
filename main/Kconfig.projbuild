@@ -8,4 +8,8 @@ config RID_OUTPUT_CSV
 	bool "Dump Remote ID messages as CSV"
 	default n
 
+config RID_OUTPUT_SIMPLE_CSV
+	bool "Dump Remote ID messages as simple CSV"
+	default n
+
 endmenu

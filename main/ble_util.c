@@ -58,12 +58,24 @@ static void print_csv(
     const uint8_t *bytes = (const uint8_t *)message;
     size_t size = rid_message_size(message);
 
-    //printf("%s,%hhd,%hhu,", mac_to_string(addr), rssi, counter);
-    printf("%lu,%s,%hhd,%hhu,", esp_log_timestamp(), mac_to_string(addr), rssi, counter);
+    printf("%s,%hhd,%hhu,", mac_to_string(addr), rssi, counter);
     for (size_t i = 0; i < size; i++) {
         printf("%02X", bytes[i]);
     }
     printf("\n");
+}
+#endif
+
+#if defined(CONFIG_RID_OUTPUT_SIMPLE_CSV)
+static void print_simple_csv(
+    const ble_addr_t *addr, int8_t rssi, uint8_t counter, const rid_message_t *message
+) {
+    rid_message_type_t type = rid_message_get_type(message);
+
+    printf(
+        "%lu,%s,%hhd,%hhu,%s\n", esp_log_timestamp(), mac_to_string(addr), rssi, counter,
+        rid_message_type_to_string(type)
+    );
 }
 #endif
 
@@ -110,6 +122,9 @@ static int scan_event(struct ble_gap_event *event, void *arg) {
 #endif
 #if defined(CONFIG_RID_OUTPUT_CSV)
             print_csv(&disc->addr, disc->rssi, counter, message);
+#endif
+#if defined(CONFIG_RID_OUTPUT_SIMPLE_CSV)
+            print_simple_csv(&disc->addr, disc->rssi, counter, message);
 #endif
 
             ESP_LOG_BUFFER_HEXDUMP(TAG, data, length, ESP_LOG_DEBUG);

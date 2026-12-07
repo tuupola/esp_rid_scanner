@@ -9,9 +9,22 @@
 static const char *TAG = "ble_util";
 
 static int scan_event(struct ble_gap_event *event, void *arg) {
-    (void)event;
     (void)arg;
-    ESP_LOGI(TAG, "NimBLE scan event");
+
+    switch (event->type) {
+        /* Extended advertising event. */
+        case BLE_GAP_EVENT_EXT_DISC:
+            ESP_LOGI(TAG, "BLE_GAP_EVENT_EXT_DISC");
+            break;
+        /* Discovery complete, should not happen. */
+        case BLE_GAP_EVENT_DISC_COMPLETE:
+            ESP_LOGW(TAG, "BLE_GAP_EVENT_DISC_COMPLETE: %d", event->disc_complete.reason);
+            break;
+        default:
+            ESP_LOGI(TAG, "Unknown event: %d", event->type);
+            break;
+    }
+
     return 0;
 }
 

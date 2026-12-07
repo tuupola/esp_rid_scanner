@@ -1,3 +1,5 @@
+#include <stdio.h>
+
 #include <esp_log.h>
 #include <host/ble_hs.h>
 #include <nimble/nimble_port.h>
@@ -11,7 +13,31 @@
 
 #define BT_MIN_DATA_LEN (RID_TRANSPORT_BT_MESSAGE_OFFSET + RID_MESSAGE_SIZE)
 
+/* NimBLE stores mac address reversed so cannot use MAC2STR. */
+static const char *mac_to_string(const ble_addr_t *addr) {
+    static char buf[18];
+
+    snprintf(
+        buf, sizeof(buf), "%02x:%02x:%02x:%02x:%02x:%02x", addr->val[5], addr->val[4],
+        addr->val[3], addr->val[2], addr->val[1], addr->val[0]
+    );
+    return buf;
+}
+
 static const char *TAG = "ble_util";
+
+static void print_csv(
+    const ble_addr_t *addr, int8_t rssi, uint8_t counter, const rid_message_t *message
+) {
+    const uint8_t *bytes = (const uint8_t *)message;
+    size_t size = rid_message_size(message);
+
+    printf("%s,%hhd,%hhu,", mac_to_string(addr), rssi, counter);
+    for (size_t i = 0; i < size; i++) {
+        printf("%02X", bytes[i]);
+    }
+    printf("\n");
+}
 
 static int scan_event(struct ble_gap_event *event, void *arg) {
     (void)arg;
@@ -19,7 +45,8 @@ static int scan_event(struct ble_gap_event *event, void *arg) {
     switch (event->type) {
         /* Extended advertising event. */
         case BLE_GAP_EVENT_EXT_DISC: {
-            uint8_t *data, length;
+            uint8_t *data, length, counter;
+            const rid_message_t *message;
             const struct ble_gap_ext_disc_desc *disc = &event->ext_disc;
 
             /* Make sure we have complete data. */
@@ -47,7 +74,11 @@ static int scan_event(struct ble_gap_event *event, void *arg) {
                 break;
             }
 
-            ESP_LOG_BUFFER_HEXDUMP(TAG, data, length, ESP_LOG_INFO);
+            message = (const rid_message_t *)(data + RID_TRANSPORT_BT_MESSAGE_OFFSET);
+            counter = data[RID_TRANSPORT_BT_COUNTER_OFFSET];
+            print_csv(&disc->addr, disc->rssi, counter, message);
+
+            ESP_LOG_BUFFER_HEXDUMP(TAG, data, length, ESP_LOG_DEBUG);
             break;
         }
         /* Discovery complete, should not happen. */

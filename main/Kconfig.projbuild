@@ -1,0 +1,11 @@
+menu "Remote ID"
+
+config RID_OUTPUT_JSON
+	bool "Dump Remote ID messages as JSON"
+	default y
+
+config RID_OUTPUT_CSV
+	bool "Dump Remote ID messages as CSV"
+	default n
+
+endmenu

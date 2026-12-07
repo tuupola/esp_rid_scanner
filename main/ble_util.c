@@ -7,11 +7,15 @@
 #include <nvs_flash.h>
 #include <os/endian.h>
 
+#include "sdkconfig.h"
+
 #include "ble_util.h"
 #include "rid/message.h"
 #include "rid/transport.h"
 
 #define BT_MIN_DATA_LEN (RID_TRANSPORT_BT_MESSAGE_OFFSET + RID_MESSAGE_SIZE)
+
+static const char *TAG = "ble_util";
 
 /* NimBLE stores mac address reversed so cannot use MAC2STR. */
 static const char *mac_to_string(const ble_addr_t *addr) {
@@ -24,8 +28,30 @@ static const char *mac_to_string(const ble_addr_t *addr) {
     return buf;
 }
 
-static const char *TAG = "ble_util";
+#if defined(CONFIG_RID_OUTPUT_JSON)
+static int print_json(
+    const ble_addr_t *addr, int8_t rssi, uint8_t counter, const rid_message_t *message
+) {
+    int rc;
+    static char json[2048];
 
+    /* Convert the message to JSON. */
+    rc = rid_message_to_json(message, json, sizeof(json), NULL);
+    if (rc < 0) {
+        ESP_LOGE(TAG, "JSON encode failed: %s", rid_error_to_string(rc));
+        return rc;
+    }
+
+    /* Add mac, counter and rssi to the JSON and print. */
+    printf(
+        "{\"mac\": \"%s\", \"rssi\": %hhd, \"counter\": %hhu, %s\n", mac_to_string(addr),
+        rssi, counter, json + 1
+    );
+    return 0;
+}
+#endif
+
+#if defined(CONFIG_RID_OUTPUT_CSV)
 static void print_csv(
     const ble_addr_t *addr, int8_t rssi, uint8_t counter, const rid_message_t *message
 ) {
@@ -38,6 +64,7 @@ static void print_csv(
     }
     printf("\n");
 }
+#endif
 
 static int scan_event(struct ble_gap_event *event, void *arg) {
     (void)arg;
@@ -76,7 +103,13 @@ static int scan_event(struct ble_gap_event *event, void *arg) {
 
             message = (const rid_message_t *)(data + RID_TRANSPORT_BT_MESSAGE_OFFSET);
             counter = data[RID_TRANSPORT_BT_COUNTER_OFFSET];
+
+#if defined(CONFIG_RID_OUTPUT_JSON)
+            print_json(&disc->addr, disc->rssi, counter, message);
+#endif
+#if defined(CONFIG_RID_OUTPUT_CSV)
             print_csv(&disc->addr, disc->rssi, counter, message);
+#endif
 
             ESP_LOG_BUFFER_HEXDUMP(TAG, data, length, ESP_LOG_DEBUG);
             break;

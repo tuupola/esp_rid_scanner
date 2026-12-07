@@ -13,9 +13,28 @@ static int scan_event(struct ble_gap_event *event, void *arg) {
 
     switch (event->type) {
         /* Extended advertising event. */
-        case BLE_GAP_EVENT_EXT_DISC:
-            ESP_LOGI(TAG, "BLE_GAP_EVENT_EXT_DISC");
+        case BLE_GAP_EVENT_EXT_DISC: {
+            int rc;
+            const struct ble_gap_ext_disc_desc *disc = &event->ext_disc;
+            const struct ble_hs_adv_field *field;
+
+            /* Make sure we have complete data. */
+            if (disc->data_status != BLE_GAP_EXT_ADV_DATA_STATUS_COMPLETE) {
+                break;
+            }
+
+            /* Must be service data with a 16-bit UUID. */
+            rc = ble_hs_adv_find_field(
+                BLE_HS_ADV_TYPE_SVC_DATA_UUID16, disc->data, disc->length_data, &field
+            );
+            /* Must be atleast the type byte + the UUID. */
+            if (rc != 0 || field->length < 3) {
+                break;
+            }
+
+            ESP_LOG_BUFFER_HEXDUMP(TAG, field->value, field->length - 1, ESP_LOG_INFO);
             break;
+        }
         /* Discovery complete, should not happen. */
         case BLE_GAP_EVENT_DISC_COMPLETE:
             ESP_LOGW(TAG, "BLE_GAP_EVENT_DISC_COMPLETE: %d", event->disc_complete.reason);

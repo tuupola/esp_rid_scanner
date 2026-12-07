@@ -22,7 +22,7 @@ static const char *mac_to_string(const ble_addr_t *addr) {
     static char buf[18];
 
     snprintf(
-        buf, sizeof(buf), "%02x:%02x:%02x:%02x:%02x:%02x", addr->val[5], addr->val[4],
+        buf, sizeof(buf), "%02X:%02X:%02X:%02X:%02X:%02X", addr->val[5], addr->val[4],
         addr->val[3], addr->val[2], addr->val[1], addr->val[0]
     );
     return buf;

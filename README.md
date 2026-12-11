@@ -100,3 +100,12 @@ I (307) main: librid 0.8.0-dev+ea19c26
 1846,D0:F7:3A:62:53:0A,-20,76,RID_MESSAGE_TYPE_BASIC_ID
 1946,D0:F7:3A:62:53:0A,-21,76,RID_MESSAGE_TYPE_LOCATION
 ```
+
+## License
+
+This example code in repository is under the MIT No Attribution License (MIT-0).
+See [LICENSE](LICENSE) for more information.
+
+The included [librid](https://github.com/tuupola/librid) library is under
+the MIT License (MIT). See [librid/LICENSE](components/librid/LICENSE)
+for more information.

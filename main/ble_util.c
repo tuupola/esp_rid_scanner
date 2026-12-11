@@ -12,6 +12,7 @@
 #include "ble_util.h"
 #include "rid/message.h"
 #include "rid/transport.h"
+#include "rid_util.h"
 
 #define BT_MIN_DATA_LEN (RID_TRANSPORT_BT_MESSAGE_OFFSET + RID_MESSAGE_SIZE)
 
@@ -117,6 +118,12 @@ static int scan_event(struct ble_gap_event *event, void *arg) {
             message = (const rid_message_t *)(data + RID_TRANSPORT_BT_MESSAGE_OFFSET);
             counter = data[RID_TRANSPORT_BT_COUNTER_OFFSET];
 
+            /* Filter duplicates based on mac addres and message counter. */
+            /* Bluetooth duplicate filter works only with exteded advertising. */
+            if (rid_util_message_is_duplicate(&disc->addr, message, counter)) {
+                break;
+            }
+
 #if defined(CONFIG_RID_OUTPUT_JSON)
             print_json(&disc->addr, disc->rssi, counter, message);
 #endif
@@ -147,20 +154,20 @@ int ble_scan_start(void) {
     struct ble_gap_ext_disc_params uncoded = {0};
     struct ble_gap_ext_disc_params coded = {0};
 
-    /* 100 ms interval, 30 ms window i.e. 30% for BT4. */
+    /* 100 ms interval, 30 ms window i.e. 30% for 1M. */
     uncoded.itvl = 0x00A0;
     uncoded.window = 0x0030;
     uncoded.passive = 1;
 
-    /* 100 ms interval, 70 ms window i.e. 70% for BT5 */
+    /* 100 ms interval, 70 ms window i.e. 70% for coded PHY i.e. message packs. */
     coded.itvl = 0x00A0;
     coded.window = 0x0070;
     coded.passive = 1;
 
     /* Start passive scan on both 1M and Coded PHY. */
     rc = ble_gap_ext_disc(
-        //BLE_OWN_ADDR_PUBLIC, 0, 0, 1, BLE_HCI_SCAN_FILT_NO_WL, 0, &uncoded, &coded,
         BLE_OWN_ADDR_PUBLIC, 0, 0, 0, BLE_HCI_SCAN_FILT_NO_WL, 0, &uncoded, &coded,
+        //BLE_OWN_ADDR_PUBLIC, 0, 0, 0, BLE_HCI_SCAN_FILT_NO_WL, 0, &uncoded, &coded,
         //BLE_OWN_ADDR_PUBLIC, 127, 1, 2, BLE_HCI_SCAN_FILT_NO_WL, 0, &uncoded, &coded,
         scan_event, NULL
     );
